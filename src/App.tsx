@@ -1,11 +1,57 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, NavLink, Link, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  NavLink,
+  Link,
+  Route,
+  Routes,
+  useParams,
+} from "react-router-dom";
 import {
   getPaginaBySlug,
   getProjetos,
   type PaginaWP,
   type ProjetoWP,
 } from "./services/api";
+
+type ImagemACF =
+  | string
+  | {
+      url?: string;
+    };
+
+type ProjetoCompleto = ProjetoWP & {
+  slug?: string;
+  content?: {
+    rendered: string;
+  };
+  acf?: ProjetoWP["acf"] & {
+    imagem_principal?: ImagemACF;
+    imagem?: ImagemACF;
+    capa?: ImagemACF;
+  };
+  _embedded?: {
+    "wp:featuredmedia"?: Array<{
+      source_url?: string;
+      alt_text?: string;
+    }>;
+  };
+};
+
+function extrairUrlImagem(campo?: ImagemACF): string | undefined {
+  if (!campo) return undefined;
+  if (typeof campo === "string") return campo;
+  return campo.url;
+}
+
+function getImagemPrincipal(projeto: ProjetoCompleto): string | undefined {
+  return (
+    extrairUrlImagem(projeto.acf?.imagem_principal) ||
+    extrairUrlImagem(projeto.acf?.imagem) ||
+    extrairUrlImagem(projeto.acf?.capa) ||
+    projeto._embedded?.["wp:featuredmedia"]?.[0]?.source_url
+  );
+}
 
 interface HomePageProps {
   homeData: PaginaWP | null;
@@ -14,7 +60,7 @@ interface HomePageProps {
 }
 
 interface ProjetosPageProps {
-  projetos: ProjetoWP[];
+  projetos: ProjetoCompleto[];
   carregando: boolean;
   erro: string | null;
 }
@@ -103,67 +149,100 @@ function ProjetosPage({ projetos, carregando, erro }: ProjetosPageProps) {
               Nenhum projeto publicado encontrado.
             </li>
           ) : (
-            projetos.map((projeto) => (
-              <li
-                key={projeto.id}
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: "1.4rem",
-                  marginBottom: "2rem",
-                  textAlign: "left",
-                }}
-              >
-                {projeto.acf?.imagem_avatar ? (
-                  <img
-                    src={projeto.acf.imagem_avatar}
-                    alt={projeto.title.rendered}
-                    style={{
-                      width: "90px",
-                      height: "90px",
-                      borderRadius: "8px",
-                      objectFit: "cover",
-                      flexShrink: 0,
-                    }}
-                  />
-                ) : (
-                  <span
-                    style={{ fontSize: "2.8rem", lineHeight: 1, flexShrink: 0 }}
-                    aria-hidden="true"
+            projetos.map((projeto) => {
+              const rotaProjeto = projeto.slug || String(projeto.id);
+
+              return (
+                <li
+                  key={projeto.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: "1.4rem",
+                    marginBottom: "2.4rem",
+                    textAlign: "left",
+                  }}
+                >
+                  <Link
+                    to={`/projetos/${rotaProjeto}`}
+                    style={{ textDecoration: "none", flexShrink: 0 }}
                   >
-                    😊
-                  </span>
-                )}
-
-                <div>
-                  <h3
-                    style={{
-                      fontSize: "1.8rem",
-                      fontWeight: 600,
-                      color: "var(--color-title-primary)",
-                      lineHeight: 1.3,
-                      marginBottom: "0.4rem",
-                    }}
-                    dangerouslySetInnerHTML={{ __html: projeto.title.rendered }}
-                  />
-
-                  {projeto.acf?.lead ? (
-                    <p style={{ fontSize: "1.4rem", lineHeight: 1.5 }}>
-                      {projeto.acf.lead}
-                    </p>
-                  ) : (
-                    projeto.excerpt?.rendered && (
-                      <div
-                        style={{ fontSize: "1.4rem", lineHeight: 1.5 }}
-                        dangerouslySetInnerHTML={{
-                          __html: projeto.excerpt.rendered,
+                    {projeto.acf?.imagem_avatar ? (
+                      <img
+                        src={projeto.acf.imagem_avatar}
+                        alt={projeto.title.rendered}
+                        style={{
+                          width: "90px",
+                          height: "90px",
+                          borderRadius: "8px",
+                          objectFit: "cover",
+                          display: "block",
                         }}
                       />
-                    )
-                  )}
-                </div>
-              </li>
-            ))
+                    ) : (
+                      <span
+                        style={{ fontSize: "2.8rem", lineHeight: 1 }}
+                        aria-hidden="true"
+                      >
+                        😊
+                      </span>
+                    )}
+                  </Link>
+
+                  <div>
+                    <h3
+                      style={{
+                        fontSize: "1.8rem",
+                        fontWeight: 600,
+                        color: "var(--color-title-primary)",
+                        lineHeight: 1.3,
+                        marginBottom: "0.4rem",
+                      }}
+                    >
+                      <Link
+                        to={`/projetos/${rotaProjeto}`}
+                        style={{
+                          color: "inherit",
+                          textDecoration: "none",
+                        }}
+                        dangerouslySetInnerHTML={{
+                          __html: projeto.title.rendered,
+                        }}
+                      />
+                    </h3>
+
+                    {projeto.acf?.lead ? (
+                      <p style={{ fontSize: "1.4rem", lineHeight: 1.5 }}>
+                        {projeto.acf.lead}
+                      </p>
+                    ) : (
+                      projeto.excerpt?.rendered && (
+                        <div
+                          style={{ fontSize: "1.4rem", lineHeight: 1.5 }}
+                          dangerouslySetInnerHTML={{
+                            __html: projeto.excerpt.rendered,
+                          }}
+                        />
+                      )
+                    )}
+
+                    <Link
+                      to={`/projetos/${rotaProjeto}`}
+                      style={{
+                        display: "inline-block",
+                        marginTop: "0.6rem",
+                        fontSize: "1.3rem",
+                        fontWeight: 600,
+                        color: "var(--color-title-primary)",
+                        textDecoration: "none",
+                      }}
+                    >
+                      Ver projeto →
+                    </Link>
+                  </div>
+                </li>
+              );
+            })
           )}
         </ul>
       )}
@@ -171,9 +250,138 @@ function ProjetosPage({ projetos, carregando, erro }: ProjetosPageProps) {
   );
 }
 
+function ProjetoSinglePage({
+  projetos,
+  carregando,
+  erro,
+}: ProjetosPageProps) {
+  const { slug } = useParams<{ slug: string }>();
+
+  if (carregando) {
+    return (
+      <section style={{ paddingInline: "1.5rem", textAlign: "center" }}>
+        <p className="subtitle">Carregando projeto...</p>
+      </section>
+    );
+  }
+
+  if (erro) {
+    return (
+      <section style={{ paddingInline: "1.5rem", textAlign: "center" }}>
+        <p className="subtitle" style={{ color: "#ff6b6b" }}>
+          {erro}
+        </p>
+      </section>
+    );
+  }
+
+  const projeto = projetos.find(
+    (item) => item.slug === slug || String(item.id) === slug
+  );
+
+  if (!projeto) {
+    return (
+      <section
+        style={{
+          paddingInline: "1.5rem",
+          maxWidth: "720px",
+          marginInline: "auto",
+          textAlign: "center",
+        }}
+      >
+        <p className="subtitle">Projeto não encontrado.</p>
+        <Link
+          to="/projetos"
+          style={{
+            display: "inline-block",
+            marginTop: "1.6rem",
+            color: "var(--color-title-primary)",
+            fontWeight: 600,
+            textDecoration: "none",
+          }}
+        >
+          ← Voltar para projetos
+        </Link>
+      </section>
+    );
+  }
+
+  const imagemPrincipal = getImagemPrincipal(projeto);
+
+  return (
+    <article
+      style={{
+        width: "100%",
+        maxWidth: "720px",
+        marginInline: "auto",
+        paddingInline: "1.5rem",
+        textAlign: "left",
+      }}
+    >
+      <Link
+        to="/projetos"
+        style={{
+          display: "inline-block",
+          marginBottom: "2rem",
+          fontSize: "1.4rem",
+          color: "var(--color-light-gray)",
+          textDecoration: "none",
+        }}
+      >
+        ← Voltar para projetos
+      </Link>
+
+      <h1
+        className="title"
+        style={{ textAlign: "left", marginBottom: "1.2rem" }}
+        dangerouslySetInnerHTML={{ __html: projeto.title.rendered }}
+      />
+
+      {projeto.acf?.lead && (
+        <p
+          className="subtitle"
+          style={{
+            textAlign: "left",
+            marginBottom: "2rem",
+            lineHeight: 1.5,
+          }}
+        >
+          {projeto.acf.lead}
+        </p>
+      )}
+
+      {imagemPrincipal && (
+        <img
+          src={imagemPrincipal}
+          alt={projeto.title.rendered}
+          style={{
+            width: "100%",
+            height: "auto",
+            borderRadius: "8px",
+            marginBottom: "2.4rem",
+            display: "block",
+          }}
+        />
+      )}
+
+      {projeto.content?.rendered && (
+        <div
+          style={{
+            fontSize: "1.6rem",
+            lineHeight: 1.7,
+            display: "grid",
+            gap: "1.4rem",
+          }}
+          dangerouslySetInnerHTML={{ __html: projeto.content.rendered }}
+        />
+      )}
+    </article>
+  );
+}
+
 function App() {
   const [homeData, setHomeData] = useState<PaginaWP | null>(null);
-  const [projetos, setProjetos] = useState<ProjetoWP[]>([]);
+  const [projetos, setProjetos] = useState<ProjetoCompleto[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -262,6 +470,16 @@ function App() {
             path="/projetos"
             element={
               <ProjetosPage
+                projetos={projetos}
+                carregando={carregando}
+                erro={erro}
+              />
+            }
+          />
+          <Route
+            path="/projetos/:slug"
+            element={
+              <ProjetoSinglePage
                 projetos={projetos}
                 carregando={carregando}
                 erro={erro}
