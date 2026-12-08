@@ -119,8 +119,8 @@ function ProjetosPage({ projetos, carregando, erro }: ProjetosPageProps) {
                     src={projeto.acf.imagem_avatar}
                     alt={projeto.title.rendered}
                     style={{
-                      width: "200px",
-                      height: "100px",
+                      width: "90px",
+                      height: "90px",
                       borderRadius: "8px",
                       objectFit: "cover",
                       flexShrink: 0,
