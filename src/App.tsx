@@ -26,6 +26,7 @@ type ProjetoCompleto = ProjetoWP & {
     rendered: string;
   };
   acf?: ProjetoWP["acf"] & {
+    imagem_avatar?: ImagemACF;
     imagem_principal?: ImagemACF;
     imagem?: ImagemACF;
     capa?: ImagemACF;
@@ -63,7 +64,10 @@ function garantirUrlAbsoluta(url?: string): string {
 }
 
 function limparHtml(html: string): string {
-  const textoSemTags = html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const textoSemTags = html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   const textarea = document.createElement("textarea");
   textarea.innerHTML = textoSemTags;
   return textarea.value;
@@ -107,9 +111,13 @@ interface ProjetosPageProps {
 function HomePage({ homeData, carregando, erro }: HomePageProps) {
   useEffect(() => {
     document.title = "Marco Severo — Portfólio";
+    atualizarMetaTag("name", "description", "Portfólio de Marco Severo");
     atualizarMetaTag("property", "og:type", "website");
     atualizarMetaTag("property", "og:title", "Marco Severo — Portfólio");
+    atualizarMetaTag("property", "og:description", "Portfólio de Marco Severo");
     atualizarMetaTag("property", "og:url", window.location.href);
+    atualizarMetaTag("property", "og:image", "");
+    atualizarMetaTag("name", "twitter:image", "");
   }, []);
 
   return (
@@ -172,9 +180,13 @@ function HomePage({ homeData, carregando, erro }: HomePageProps) {
 function ProjetosPage({ projetos, carregando, erro }: ProjetosPageProps) {
   useEffect(() => {
     document.title = "Projetos — Marco Severo";
+    atualizarMetaTag("name", "description", "Projetos de Marco Severo");
     atualizarMetaTag("property", "og:type", "website");
     atualizarMetaTag("property", "og:title", "Projetos — Marco Severo");
+    atualizarMetaTag("property", "og:description", "Projetos de Marco Severo");
     atualizarMetaTag("property", "og:url", window.location.href);
+    atualizarMetaTag("property", "og:image", "");
+    atualizarMetaTag("name", "twitter:image", "");
   }, []);
 
   return (
@@ -204,6 +216,7 @@ function ProjetosPage({ projetos, carregando, erro }: ProjetosPageProps) {
           ) : (
             projetos.map((projeto) => {
               const rotaProjeto = projeto.slug || String(projeto.id);
+              const avatarUrl = extrairUrlImagem(projeto.acf?.imagem_avatar);
 
               return (
                 <li
@@ -220,9 +233,9 @@ function ProjetosPage({ projetos, carregando, erro }: ProjetosPageProps) {
                     to={`/projetos/${rotaProjeto}`}
                     style={{ textDecoration: "none", flexShrink: 0 }}
                   >
-                    {projeto.acf?.imagem_avatar ? (
+                    {avatarUrl ? (
                       <img
-                        src={projeto.acf.imagem_avatar}
+                        src={avatarUrl}
                         alt={projeto.title.rendered}
                         style={{
                           width: "90px",
@@ -309,6 +322,7 @@ function ProjetoSinglePage({
   erro,
 }: ProjetosPageProps) {
   const { slug } = useParams<{ slug: string }>();
+  const [copiado, setCopiado] = useState(false);
 
   const projeto = projetos.find(
     (item) => item.slug === slug || String(item.id) === slug
@@ -318,31 +332,26 @@ function ProjetoSinglePage({
     if (!projeto) return;
 
     const tituloLimpo = limparHtml(projeto.title.rendered);
-    const descricaoLimpa = projeto.acf?.lead
-      ? projeto.acf.lead
-      : projeto.excerpt?.rendered
-      ? limparHtml(projeto.excerpt.rendered)
-      : "";
-
-    const avatarBruto = extrairUrlImagem(
-      projeto.acf?.imagem_avatar as ImagemACF
-    );
+    const slugCompartilhamento = projeto.slug || slug || "";
+    const avatarBruto = extrairUrlImagem(projeto.acf?.imagem_avatar);
     const imagemCompartilhamento = garantirUrlAbsoluta(avatarBruto);
     const urlAtual = window.location.href;
 
     document.title = `${tituloLimpo} — Marco Severo`;
 
+    atualizarMetaTag("name", "description", slugCompartilhamento);
+    atualizarMetaTag("property", "og:site_name", "Marco Severo");
     atualizarMetaTag("property", "og:type", "article");
     atualizarMetaTag("property", "og:title", tituloLimpo);
-    atualizarMetaTag("property", "og:description", descricaoLimpa);
+    atualizarMetaTag("property", "og:description", slugCompartilhamento);
     atualizarMetaTag("property", "og:url", urlAtual);
     atualizarMetaTag("property", "og:image", imagemCompartilhamento);
 
     atualizarMetaTag("name", "twitter:card", "summary_large_image");
     atualizarMetaTag("name", "twitter:title", tituloLimpo);
-    atualizarMetaTag("name", "twitter:description", descricaoLimpa);
+    atualizarMetaTag("name", "twitter:description", slugCompartilhamento);
     atualizarMetaTag("name", "twitter:image", imagemCompartilhamento);
-  }, [projeto]);
+  }, [projeto, slug]);
 
   if (carregando) {
     return (
@@ -390,6 +399,33 @@ function ProjetoSinglePage({
   }
 
   const imagemPrincipal = getImagemPrincipal(projeto);
+  const slugProjeto = projeto.slug || slug || "";
+  const tituloLimpo = limparHtml(projeto.title.rendered);
+
+  async function handleCompartilhar() {
+    const urlAtual = window.location.href;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: tituloLimpo,
+          text: slugProjeto,
+          url: urlAtual,
+        });
+        return;
+      } catch {
+        // Usuário cancelou ou navegador bloqueou o diálogo nativo
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(urlAtual);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      // Fallback silencioso caso clipboard não esteja disponível
+    }
+  }
 
   return (
     <article
@@ -401,18 +437,43 @@ function ProjetoSinglePage({
         textAlign: "left",
       }}
     >
-      <Link
-        to="/projetos"
+      <div
         style={{
-          display: "inline-block",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: "1rem",
           marginBottom: "2rem",
-          fontSize: "1.4rem",
-          color: "var(--color-light-gray)",
-          textDecoration: "none",
         }}
       >
-        ← Voltar para projetos
-      </Link>
+        <Link
+          to="/projetos"
+          style={{
+            fontSize: "1.4rem",
+            color: "var(--color-light-gray)",
+            textDecoration: "none",
+          }}
+        >
+          ← Voltar para projetos
+        </Link>
+
+        <button
+          type="button"
+          onClick={handleCompartilhar}
+          style={{
+            background: "transparent",
+            border: "1px solid var(--color-title-primary)",
+            color: "var(--color-title-primary)",
+            borderRadius: "6px",
+            padding: "0.5rem 1.2rem",
+            fontSize: "1.3rem",
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          {copiado ? "Link copiado!" : "Compartilhar"}
+        </button>
+      </div>
 
       <h1
         className="title"
