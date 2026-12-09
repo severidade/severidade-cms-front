@@ -53,6 +53,45 @@ function getImagemPrincipal(projeto: ProjetoCompleto): string | undefined {
   );
 }
 
+function garantirUrlAbsoluta(url?: string): string {
+  if (!url) return "";
+  try {
+    return new URL(url, window.location.origin).href;
+  } catch {
+    return url;
+  }
+}
+
+function limparHtml(html: string): string {
+  const textoSemTags = html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const textarea = document.createElement("textarea");
+  textarea.innerHTML = textoSemTags;
+  return textarea.value;
+}
+
+function atualizarMetaTag(
+  atributo: "property" | "name",
+  chave: string,
+  conteudo: string
+) {
+  let tag = document.querySelector<HTMLMetaElement>(
+    `meta[${atributo}="${chave}"]`
+  );
+
+  if (!conteudo) {
+    if (tag) tag.remove();
+    return;
+  }
+
+  if (!tag) {
+    tag = document.createElement("meta");
+    tag.setAttribute(atributo, chave);
+    document.head.appendChild(tag);
+  }
+
+  tag.setAttribute("content", conteudo);
+}
+
 interface HomePageProps {
   homeData: PaginaWP | null;
   carregando: boolean;
@@ -66,6 +105,13 @@ interface ProjetosPageProps {
 }
 
 function HomePage({ homeData, carregando, erro }: HomePageProps) {
+  useEffect(() => {
+    document.title = "Marco Severo — Portfólio";
+    atualizarMetaTag("property", "og:type", "website");
+    atualizarMetaTag("property", "og:title", "Marco Severo — Portfólio");
+    atualizarMetaTag("property", "og:url", window.location.href);
+  }, []);
+
   return (
     <section
       style={{
@@ -124,6 +170,13 @@ function HomePage({ homeData, carregando, erro }: HomePageProps) {
 }
 
 function ProjetosPage({ projetos, carregando, erro }: ProjetosPageProps) {
+  useEffect(() => {
+    document.title = "Projetos — Marco Severo";
+    atualizarMetaTag("property", "og:type", "website");
+    atualizarMetaTag("property", "og:title", "Projetos — Marco Severo");
+    atualizarMetaTag("property", "og:url", window.location.href);
+  }, []);
+
   return (
     <section style={{ width: "100%", paddingInline: "1.5rem" }}>
       <h1 className="title">Projetos</h1>
@@ -257,6 +310,40 @@ function ProjetoSinglePage({
 }: ProjetosPageProps) {
   const { slug } = useParams<{ slug: string }>();
 
+  const projeto = projetos.find(
+    (item) => item.slug === slug || String(item.id) === slug
+  );
+
+  useEffect(() => {
+    if (!projeto) return;
+
+    const tituloLimpo = limparHtml(projeto.title.rendered);
+    const descricaoLimpa = projeto.acf?.lead
+      ? projeto.acf.lead
+      : projeto.excerpt?.rendered
+      ? limparHtml(projeto.excerpt.rendered)
+      : "";
+
+    const avatarBruto = extrairUrlImagem(
+      projeto.acf?.imagem_avatar as ImagemACF
+    );
+    const imagemCompartilhamento = garantirUrlAbsoluta(avatarBruto);
+    const urlAtual = window.location.href;
+
+    document.title = `${tituloLimpo} — Marco Severo`;
+
+    atualizarMetaTag("property", "og:type", "article");
+    atualizarMetaTag("property", "og:title", tituloLimpo);
+    atualizarMetaTag("property", "og:description", descricaoLimpa);
+    atualizarMetaTag("property", "og:url", urlAtual);
+    atualizarMetaTag("property", "og:image", imagemCompartilhamento);
+
+    atualizarMetaTag("name", "twitter:card", "summary_large_image");
+    atualizarMetaTag("name", "twitter:title", tituloLimpo);
+    atualizarMetaTag("name", "twitter:description", descricaoLimpa);
+    atualizarMetaTag("name", "twitter:image", imagemCompartilhamento);
+  }, [projeto]);
+
   if (carregando) {
     return (
       <section style={{ paddingInline: "1.5rem", textAlign: "center" }}>
@@ -274,10 +361,6 @@ function ProjetoSinglePage({
       </section>
     );
   }
-
-  const projeto = projetos.find(
-    (item) => item.slug === slug || String(item.id) === slug
-  );
 
   if (!projeto) {
     return (
