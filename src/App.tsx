@@ -18,6 +18,12 @@ type ImagemACF =
   | string
   | {
       url?: string;
+      sizes?: {
+        thumbnail?: string;
+        medium?: string;
+        medium_large?: string;
+        large?: string;
+      };
     };
 
 type ProjetoCompleto = ProjetoWP & {
@@ -43,6 +49,23 @@ function extrairUrlImagem(campo?: ImagemACF): string | undefined {
   if (!campo) return undefined;
   if (typeof campo === "string") return campo;
   return campo.url;
+}
+
+function getAvatar150(campo?: ImagemACF): string | undefined {
+  if (!campo) return undefined;
+
+  if (typeof campo === "object" && campo.sizes?.thumbnail) {
+    return campo.sizes.thumbnail;
+  }
+
+  const urlOriginal = extrairUrlImagem(campo);
+  if (!urlOriginal) return undefined;
+
+  if (/-150x150\.[^.?]+(\?.*)?$/i.test(urlOriginal)) {
+    return urlOriginal;
+  }
+
+  return urlOriginal.replace(/(\.[^.?]+)(\?.*)?$/, "-150x150$1$2");
 }
 
 function getImagemPrincipal(projeto: ProjetoCompleto): string | undefined {
@@ -117,6 +140,8 @@ function HomePage({ homeData, carregando, erro }: HomePageProps) {
     atualizarMetaTag("property", "og:description", "Portfólio de Marco Severo");
     atualizarMetaTag("property", "og:url", window.location.href);
     atualizarMetaTag("property", "og:image", "");
+    atualizarMetaTag("property", "og:image:width", "");
+    atualizarMetaTag("property", "og:image:height", "");
     atualizarMetaTag("name", "twitter:image", "");
   }, []);
 
@@ -186,6 +211,8 @@ function ProjetosPage({ projetos, carregando, erro }: ProjetosPageProps) {
     atualizarMetaTag("property", "og:description", "Projetos de Marco Severo");
     atualizarMetaTag("property", "og:url", window.location.href);
     atualizarMetaTag("property", "og:image", "");
+    atualizarMetaTag("property", "og:image:width", "");
+    atualizarMetaTag("property", "og:image:height", "");
     atualizarMetaTag("name", "twitter:image", "");
   }, []);
 
@@ -216,7 +243,10 @@ function ProjetosPage({ projetos, carregando, erro }: ProjetosPageProps) {
           ) : (
             projetos.map((projeto) => {
               const rotaProjeto = projeto.slug || String(projeto.id);
-              const avatarUrl = extrairUrlImagem(projeto.acf?.imagem_avatar);
+              const avatarOriginal = extrairUrlImagem(
+                projeto.acf?.imagem_avatar
+              );
+              const avatarThumb = getAvatar150(projeto.acf?.imagem_avatar);
 
               return (
                 <li
@@ -233,10 +263,18 @@ function ProjetosPage({ projetos, carregando, erro }: ProjetosPageProps) {
                     to={`/projetos/${rotaProjeto}`}
                     style={{ textDecoration: "none", flexShrink: 0 }}
                   >
-                    {avatarUrl ? (
+                    {avatarThumb ? (
                       <img
-                        src={avatarUrl}
+                        src={avatarThumb}
                         alt={projeto.title.rendered}
+                        onError={(e) => {
+                          if (
+                            avatarOriginal &&
+                            e.currentTarget.src !== avatarOriginal
+                          ) {
+                            e.currentTarget.src = avatarOriginal;
+                          }
+                        }}
                         style={{
                           width: "90px",
                           height: "90px",
@@ -333,24 +371,45 @@ function ProjetoSinglePage({
 
     const tituloLimpo = limparHtml(projeto.title.rendered);
     const slugCompartilhamento = projeto.slug || slug || "";
-    const avatarBruto = extrairUrlImagem(projeto.acf?.imagem_avatar);
-    const imagemCompartilhamento = garantirUrlAbsoluta(avatarBruto);
+    const urlOriginal = garantirUrlAbsoluta(
+      extrairUrlImagem(projeto.acf?.imagem_avatar)
+    );
+    const urlThumb = garantirUrlAbsoluta(
+      getAvatar150(projeto.acf?.imagem_avatar)
+    );
     const urlAtual = window.location.href;
 
-    document.title = `${tituloLimpo} — Marco Severo`;
+    const aplicarMetaTags = (imagemFinal: string) => {
+      document.title = `${tituloLimpo} — Marco Severo`;
 
-    atualizarMetaTag("name", "description", slugCompartilhamento);
-    atualizarMetaTag("property", "og:site_name", "Marco Severo");
-    atualizarMetaTag("property", "og:type", "article");
-    atualizarMetaTag("property", "og:title", tituloLimpo);
-    atualizarMetaTag("property", "og:description", slugCompartilhamento);
-    atualizarMetaTag("property", "og:url", urlAtual);
-    atualizarMetaTag("property", "og:image", imagemCompartilhamento);
+      atualizarMetaTag("name", "description", slugCompartilhamento);
+      atualizarMetaTag("property", "og:site_name", "Marco Severo");
+      atualizarMetaTag("property", "og:type", "article");
+      atualizarMetaTag("property", "og:title", tituloLimpo);
+      atualizarMetaTag("property", "og:description", slugCompartilhamento);
+      atualizarMetaTag("property", "og:url", urlAtual);
+      atualizarMetaTag("property", "og:image", imagemFinal);
+      atualizarMetaTag("property", "og:image:width", "150");
+      atualizarMetaTag("property", "og:image:height", "150");
 
-    atualizarMetaTag("name", "twitter:card", "summary_large_image");
-    atualizarMetaTag("name", "twitter:title", tituloLimpo);
-    atualizarMetaTag("name", "twitter:description", slugCompartilhamento);
-    atualizarMetaTag("name", "twitter:image", imagemCompartilhamento);
+      atualizarMetaTag("name", "twitter:card", "summary");
+      atualizarMetaTag("name", "twitter:title", tituloLimpo);
+      atualizarMetaTag("name", "twitter:description", slugCompartilhamento);
+      atualizarMetaTag("name", "twitter:image", imagemFinal);
+    };
+
+    if (!urlThumb || urlThumb === urlOriginal) {
+      aplicarMetaTags(urlOriginal);
+      return;
+    }
+
+    aplicarMetaTags(urlThumb);
+
+    const imgTeste = new Image();
+    imgTeste.onerror = () => {
+      aplicarMetaTags(urlOriginal);
+    };
+    imgTeste.src = urlThumb;
   }, [projeto, slug]);
 
   if (carregando) {
