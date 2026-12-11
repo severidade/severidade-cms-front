@@ -1,0 +1,273 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import Footer from "../Components/Footer";
+import NavBar from "../Components/NavBar";
+import { getProjetoBySlug } from "../services/api";
+import {
+  atualizarMetaTag,
+  extrairUrlImagem,
+  garantirUrlAbsoluta,
+  getAvatar150,
+  getImagemPrincipal,
+  limparHtml,
+  type ProjetoCompleto,
+} from "../utils/seo";
+
+export default function Project() {
+  const { slug } = useParams<{ slug: string }>();
+  const [projeto, setProjeto] = useState<ProjetoCompleto | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState(false);
+
+  useEffect(() => {
+    if (!slug) {
+      setCarregando(false);
+      return;
+    }
+
+    let ativo = true;
+    setCarregando(true);
+    setErro(null);
+
+    getProjetoBySlug(slug)
+      .then((dados) => {
+        if (ativo) setProjeto(dados);
+      })
+      .catch((err: unknown) => {
+        if (ativo) {
+          setErro(
+            err instanceof Error
+              ? err.message
+              : "Erro ao carregar os dados do projeto."
+          );
+        }
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [slug]);
+
+  useEffect(() => {
+    if (!projeto) return;
+
+    const tituloLimpo = limparHtml(projeto.title.rendered);
+    const slugCompartilhamento = projeto.slug || slug || "";
+    const urlOriginal = garantirUrlAbsoluta(
+      extrairUrlImagem(projeto.acf?.imagem_avatar)
+    );
+    const urlThumb = garantirUrlAbsoluta(
+      getAvatar150(projeto.acf?.imagem_avatar)
+    );
+    const urlAtual = window.location.href;
+
+    const aplicarMetaTags = (imagemFinal: string) => {
+      document.title = `${tituloLimpo} — Marco Severo`;
+
+      atualizarMetaTag("name", "description", slugCompartilhamento);
+      atualizarMetaTag("property", "og:site_name", "Marco Severo");
+      atualizarMetaTag("property", "og:type", "article");
+      atualizarMetaTag("property", "og:title", tituloLimpo);
+      atualizarMetaTag("property", "og:description", slugCompartilhamento);
+      atualizarMetaTag("property", "og:url", urlAtual);
+      atualizarMetaTag("property", "og:image", imagemFinal);
+      atualizarMetaTag("property", "og:image:width", "150");
+      atualizarMetaTag("property", "og:image:height", "150");
+
+      atualizarMetaTag("name", "twitter:card", "summary");
+      atualizarMetaTag("name", "twitter:title", tituloLimpo);
+      atualizarMetaTag("name", "twitter:description", slugCompartilhamento);
+      atualizarMetaTag("name", "twitter:image", imagemFinal);
+    };
+
+    if (!urlThumb || urlThumb === urlOriginal) {
+      aplicarMetaTags(urlOriginal);
+      return;
+    }
+
+    aplicarMetaTags(urlThumb);
+
+    const imgTeste = new Image();
+    imgTeste.onerror = () => {
+      aplicarMetaTags(urlOriginal);
+    };
+    imgTeste.src = urlThumb;
+  }, [projeto, slug]);
+
+  const imagemPrincipal = projeto ? getImagemPrincipal(projeto) : undefined;
+  const slugProjeto = projeto?.slug || slug || "";
+  const tituloLimpo = projeto ? limparHtml(projeto.title.rendered) : "";
+
+  async function handleCompartilhar() {
+    const urlAtual = window.location.href;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: tituloLimpo,
+          text: slugProjeto,
+          url: urlAtual,
+        });
+        return;
+      } catch {
+        // Usuário cancelou ou navegador bloqueou o diálogo nativo
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(urlAtual);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      // Fallback silencioso caso clipboard não esteja disponível
+    }
+  }
+
+  return (
+    <>
+      <NavBar />
+
+      <main style={{ width: "100%" }}>
+        {carregando && (
+          <section style={{ paddingInline: "1.5rem", textAlign: "center" }}>
+            <p className="subtitle">Carregando projeto...</p>
+          </section>
+        )}
+
+        {erro && (
+          <section style={{ paddingInline: "1.5rem", textAlign: "center" }}>
+            <p className="subtitle" style={{ color: "#ff6b6b" }}>
+              {erro}
+            </p>
+          </section>
+        )}
+
+        {!carregando && !erro && !projeto && (
+          <section
+            style={{
+              paddingInline: "1.5rem",
+              maxWidth: "720px",
+              marginInline: "auto",
+              textAlign: "center",
+            }}
+          >
+            <p className="subtitle">Projeto não encontrado.</p>
+            <Link
+              to="/projetos"
+              style={{
+                display: "inline-block",
+                marginTop: "1.6rem",
+                color: "var(--color-title-primary)",
+                fontWeight: 600,
+                textDecoration: "none",
+              }}
+            >
+              ← Voltar para projetos
+            </Link>
+          </section>
+        )}
+
+        {!carregando && !erro && projeto && (
+          <article
+            style={{
+              width: "100%",
+              maxWidth: "720px",
+              marginInline: "auto",
+              paddingInline: "1.5rem",
+              textAlign: "left",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "1rem",
+                marginBottom: "2rem",
+              }}
+            >
+              <Link
+                to="/projetos"
+                style={{
+                  fontSize: "1.4rem",
+                  color: "var(--color-light-gray)",
+                  textDecoration: "none",
+                }}
+              >
+                ← Voltar para projetos
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleCompartilhar}
+                style={{
+                  background: "transparent",
+                  border: "1px solid var(--color-title-primary)",
+                  color: "var(--color-title-primary)",
+                  borderRadius: "6px",
+                  padding: "0.5rem 1.2rem",
+                  fontSize: "1.3rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                {copiado ? "Link copiado!" : "Compartilhar"}
+              </button>
+            </div>
+
+            <h1
+              className="title"
+              style={{ textAlign: "left", marginBottom: "1.2rem" }}
+              dangerouslySetInnerHTML={{ __html: projeto.title.rendered }}
+            />
+
+            {projeto.acf?.lead && (
+              <p
+                className="subtitle"
+                style={{
+                  textAlign: "left",
+                  marginBottom: "2rem",
+                  lineHeight: 1.5,
+                }}
+              >
+                {projeto.acf.lead}
+              </p>
+            )}
+
+            {imagemPrincipal && (
+              <img
+                src={imagemPrincipal}
+                alt={tituloLimpo}
+                style={{
+                  width: "100%",
+                  height: "auto",
+                  borderRadius: "8px",
+                  marginBottom: "2.4rem",
+                  display: "block",
+                }}
+              />
+            )}
+
+            {projeto.content?.rendered && (
+              <div
+                style={{
+                  fontSize: "1.6rem",
+                  lineHeight: 1.7,
+                  display: "grid",
+                  gap: "1.4rem",
+                }}
+                dangerouslySetInnerHTML={{ __html: projeto.content.rendered }}
+              />
+            )}
+          </article>
+        )}
+      </main>
+
+      <Footer />
+    </>
+  );
+}
