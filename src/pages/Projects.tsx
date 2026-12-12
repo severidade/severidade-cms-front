@@ -1,19 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import Footer from "../Components/Footer";
 import NavBar from "../Components/NavBar";
 import { getProjetos } from "../services/api";
-import {
-  atualizarMetaTag,
-  extrairUrlImagem,
-  getAvatar150,
-  type ProjetoCompleto,
-} from "../utils/seo";
+import { atualizarMetaTag, extrairUrlImagem, getAvatar150 } from "../utils/seo";
 
 export default function Projects() {
-  const [projetos, setProjetos] = useState<ProjetoCompleto[]>([]);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
+  const {
+    data: projetos = [],
+    isLoading: carregando,
+    error,
+  } = useQuery({
+    queryKey: ["projetos"],
+    queryFn: getProjetos,
+  });
+
+  const erro = error instanceof Error ? error.message : null;
 
   useEffect(() => {
     document.title = "Projetos — Marco Severo";
@@ -24,29 +27,6 @@ export default function Projects() {
     atualizarMetaTag("property", "og:url", window.location.href);
     atualizarMetaTag("property", "og:image", "");
     atualizarMetaTag("name", "twitter:image", "");
-
-    let ativo = true;
-
-    getProjetos()
-      .then((dados) => {
-        if (ativo) setProjetos(dados);
-      })
-      .catch((err: unknown) => {
-        if (ativo) {
-          setErro(
-            err instanceof Error
-              ? err.message
-              : "Erro ao carregar a lista de projetos."
-          );
-        }
-      })
-      .finally(() => {
-        if (ativo) setCarregando(false);
-      });
-
-    return () => {
-      ativo = false;
-    };
   }, []);
 
   return (
