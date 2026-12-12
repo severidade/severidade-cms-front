@@ -1,16 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import Footer from "../Components/Footer";
 import NavBar from "../Components/NavBar";
-import { getPaginaBySlug, type PaginaWP } from "../services/api";
+import { getPaginaBySlug } from "../services/api";
 import { atualizarMetaTag } from "../utils/seo";
 
 export default function Home() {
-  const [homeData, setHomeData] = useState<PaginaWP | null>(null);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
+  const {
+    data: homeData,
+    isLoading: carregando,
+    error,
+  } = useQuery({
+    queryKey: ["pagina", "home"],
+    queryFn: () => getPaginaBySlug("home"),
+  });
 
-  // 2. Executa assim que a página é montada
+  const erro = error instanceof Error ? error.message : null;
+
   useEffect(() => {
     document.title = "Marco Severo — Portfólio";
     atualizarMetaTag("name", "description", "Portfólio de Marco Severo");
@@ -20,30 +27,6 @@ export default function Home() {
     atualizarMetaTag("property", "og:url", window.location.href);
     atualizarMetaTag("property", "og:image", "");
     atualizarMetaTag("name", "twitter:image", "");
-
-    let ativo = true;
-
-    // Passo manualmente a string Home
-    getPaginaBySlug("home")
-      .then((dados) => {
-        if (ativo) setHomeData(dados);
-      })
-      .catch((err: unknown) => {
-        if (ativo) {
-          setErro(
-            err instanceof Error
-              ? err.message
-              : "Erro ao carregar o conteúdo da Home."
-          );
-        }
-      })
-      .finally(() => {
-        if (ativo) setCarregando(false);
-      });
-
-    return () => {
-      ativo = false;
-    };
   }, []);
 
   return (

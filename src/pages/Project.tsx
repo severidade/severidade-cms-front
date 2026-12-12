@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import Footer from "../Components/Footer";
 import NavBar from "../Components/NavBar";
 import { getProjetoBySlug } from "../services/api";
@@ -10,47 +11,23 @@ import {
   getAvatar150,
   getImagemPrincipal,
   limparHtml,
-  type ProjetoCompleto,
 } from "../utils/seo";
 
 export default function Project() {
   const { slug } = useParams<{ slug: string }>();
-  const [projeto, setProjeto] = useState<ProjetoCompleto | null>(null);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
 
-  useEffect(() => {
-    if (!slug) {
-      setCarregando(false);
-      return;
-    }
+  const {
+    data: projeto,
+    isLoading: carregando,
+    error,
+  } = useQuery({
+    queryKey: ["projeto", slug],
+    queryFn: () => getProjetoBySlug(slug!),
+    enabled: Boolean(slug),
+  });
 
-    let ativo = true;
-    setCarregando(true);
-    setErro(null);
-
-    getProjetoBySlug(slug)
-      .then((dados) => {
-        if (ativo) setProjeto(dados);
-      })
-      .catch((err: unknown) => {
-        if (ativo) {
-          setErro(
-            err instanceof Error
-              ? err.message
-              : "Erro ao carregar os dados do projeto."
-          );
-        }
-      })
-      .finally(() => {
-        if (ativo) setCarregando(false);
-      });
-
-    return () => {
-      ativo = false;
-    };
-  }, [slug]);
+  const erro = error instanceof Error ? error.message : null;
 
   useEffect(() => {
     if (!projeto) return;
@@ -98,9 +75,13 @@ export default function Project() {
     imgTeste.src = urlThumb;
   }, [projeto, slug]);
 
+  const videoPrincipal = projeto?.acf?.video_principal;
   const imagemPrincipal = projeto ? getImagemPrincipal(projeto) : undefined;
   const slugProjeto = projeto?.slug || slug || "";
   const tituloLimpo = projeto ? limparHtml(projeto.title.rendered) : "";
+  const isArquivoVideo = Boolean(
+    videoPrincipal && /\.(mp4|webm|ogg)(\?.*)?$/i.test(videoPrincipal)
+  );
 
   async function handleCompartilhar() {
     const urlAtual = window.location.href;
@@ -238,18 +219,59 @@ export default function Project() {
               </p>
             )}
 
-            {imagemPrincipal && (
-              <img
-                src={imagemPrincipal}
-                alt={tituloLimpo}
-                style={{
-                  width: "100%",
-                  height: "auto",
-                  borderRadius: "8px",
-                  marginBottom: "2.4rem",
-                  display: "block",
-                }}
-              />
+            {videoPrincipal ? (
+              isArquivoVideo ? (
+                <video
+                  src={videoPrincipal}
+                  controls
+                  playsInline
+                  style={{
+                    width: "100%",
+                    borderRadius: "8px",
+                    marginBottom: "2.4rem",
+                    display: "block",
+                  }}
+                />
+              ) : (
+                <div
+                  style={{
+                    position: "relative",
+                    paddingBottom: "56.25%",
+                    height: 0,
+                    overflow: "hidden",
+                    borderRadius: "8px",
+                    marginBottom: "2.4rem",
+                  }}
+                >
+                  <iframe
+                    src={videoPrincipal}
+                    title={tituloLimpo}
+                    allowFullScreen
+                    style={{
+                      position: "absolute",
+                      top: 0,
+                      left: 0,
+                      width: "100%",
+                      height: "100%",
+                      border: 0,
+                    }}
+                  />
+                </div>
+              )
+            ) : (
+              imagemPrincipal && (
+                <img
+                  src={imagemPrincipal}
+                  alt={tituloLimpo}
+                  style={{
+                    width: "100%",
+                    height: "auto",
+                    borderRadius: "8px",
+                    marginBottom: "2.4rem",
+                    display: "block",
+                  }}
+                />
+              )
             )}
 
             {projeto.content?.rendered && (

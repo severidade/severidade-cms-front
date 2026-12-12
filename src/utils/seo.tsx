@@ -3,6 +3,7 @@ import type { ProjetoWP } from "../services/api";
 
 export type ImagemACF =
   | string
+  | false
   | {
       url?: string;
       sizes?: {
@@ -23,6 +24,7 @@ export type ProjetoCompleto = ProjetoWP & {
     imagem_principal?: ImagemACF;
     imagem?: ImagemACF;
     capa?: ImagemACF;
+    video_principal?: string;
   };
   _embedded?: {
     "wp:featuredmedia"?: Array<{
