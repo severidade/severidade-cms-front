@@ -4,7 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import Footer from "../Components/Footer";
 import NavBar from "../Components/NavBar";
 import { getProjetos } from "../services/api";
-import { atualizarMetaTag, extrairUrlImagem, getAvatar150 } from "../utils/seo";
+import { atualizarMetaTag } from "../utils/seo";
+import { extrairUrlImagem, getAvatar150 } from "../utils/customFields";
+
 
 export default function Projects() {
   const {

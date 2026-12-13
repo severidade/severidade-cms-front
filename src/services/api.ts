@@ -1,38 +1,6 @@
-import type { ProjetoCompleto } from "../utils/seo";
+import type { ProjetoCompleto, PaginaWP } from "../types/wordpressApi";
 
 const API_URL = import.meta.env.VITE_WP_API_URL;
-
-export interface ProjetoWP {
-  id: number;
-  slug: string;
-  title: {
-    rendered: string;
-  };
-  excerpt?: {
-    rendered: string;
-  };
-  acf?: {
-    lead?: string;
-    imagem_principal?: string | false;
-    imagem_avatar?: string | false;
-    video_principal?: string;
-    [key: string]: unknown;
-  };
-}
-
-export interface PaginaWP {
-  id: number;
-  slug: string;
-  title: {
-    rendered: string;
-  };
-  content?: {
-    rendered: string;
-  };
-  acf?: {
-    [key: string]: unknown;
-  };
-}
 
 export async function getProjetos(): Promise<ProjetoCompleto[]> {
   if (!API_URL) {
