@@ -14,6 +14,7 @@ import {
   extrairUrlImagem,
   getAvatar150,
   getImagemPrincipal,
+  extrairUrlLink,
 } from "../utils/customFields";
 
 export default function Project() {
@@ -85,6 +86,9 @@ export default function Project() {
   const isArquivoVideo = Boolean(
     videoPrincipal && /\.(mp4|webm|ogg)(\?.*)?$/i.test(videoPrincipal)
   );
+
+  const linkGithub = extrairUrlLink(projeto?.acf?.link_do_github);
+  const linkSite = extrairUrlLink(projeto?.acf?.link_do_site);
 
   async function handleCompartilhar() {
     const urlAtual = window.location.href;
@@ -275,6 +279,57 @@ export default function Project() {
                   }}
                 />
               )
+            )}
+
+            {(linkGithub || linkSite) && (
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "1rem",
+                  marginBottom: "2.4rem",
+                }}
+              >
+                {linkGithub && (
+                  <a
+                    href={linkGithub}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "inline-block",
+                      padding: "0.9rem 2rem",
+                      borderRadius: "6px",
+                      border: "1px solid var(--color-title-primary)",
+                      color: "var(--color-title-primary)",
+                      fontSize: "1.4rem",
+                      fontWeight: 600,
+                      textDecoration: "none",
+                    }}
+                  >
+                    Ver GitHub
+                  </a>
+                )}
+
+                {linkSite && (
+                  <a
+                    href={linkSite}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "inline-block",
+                      padding: "0.9rem 2rem",
+                      borderRadius: "6px",
+                      border: "1px solid var(--color-title-primary)",
+                      color: "var(--color-title-primary)",
+                      fontSize: "1.4rem",
+                      fontWeight: 600,
+                      textDecoration: "none",
+                    }}
+                  >
+                    Visitar o site
+                  </a>
+                )}
+              </div>
             )}
 
             {projeto.content?.rendered && (

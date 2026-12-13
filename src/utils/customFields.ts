@@ -8,21 +8,21 @@ export function extrairUrlImagem(campo?: ImagemACF): string | undefined {
   return campo.url;
 }
 
-// export function extrairUrlLink(campo: unknown): string | undefined {
-//   if (!campo) return undefined;
+export function extrairUrlLink(campo: unknown): string | undefined {
+  if (!campo) return undefined;
 
-//   if (typeof campo === "string") {
-//     const urlLimpa = campo.trim();
-//     return urlLimpa || undefined;
-//   }
+  if (typeof campo === "string") {
+    const urlLimpa = campo.trim();
+    return urlLimpa || undefined;
+  }
 
-//   if (typeof campo === "object" && "url" in campo) {
-//     const url = (campo as { url?: unknown }).url;
-//     return typeof url === "string" && url.trim() ? url.trim() : undefined;
-//   }
+  if (typeof campo === "object" && "url" in campo) {
+    const url = (campo as { url?: unknown }).url;
+    return typeof url === "string" && url.trim() ? url.trim() : undefined;
+  }
 
-//   return undefined;
-// }
+  return undefined;
+}
 
 export function getAvatar150(campo?: ImagemACF): string | undefined {
   if (!campo) return undefined;
