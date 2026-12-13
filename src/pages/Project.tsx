@@ -6,12 +6,15 @@ import NavBar from "../Components/NavBar";
 import { getProjetoBySlug } from "../services/api";
 import {
   atualizarMetaTag,
-  extrairUrlImagem,
   garantirUrlAbsoluta,
-  getAvatar150,
-  getImagemPrincipal,
   limparHtml,
 } from "../utils/seo";
+
+import {
+  extrairUrlImagem,
+  getAvatar150,
+  getImagemPrincipal,
+} from "../utils/customFields";
 
 export default function Project() {
   const { slug } = useParams<{ slug: string }>();
