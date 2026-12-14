@@ -74,3 +74,23 @@ export interface PaginaWP {
     [key: string]: unknown;
   };
 }
+
+
+export interface SocialLinksWP {
+  acf?: {
+    social_linkedin?: string;
+    social_linkedin_source?: CampoSCFSource<string>;
+    social_github?: string;
+    social_github_source?: CampoSCFSource<string>;
+    social_codepen?: string;
+    social_codepen_source?: CampoSCFSource<string>;
+    social_behance?: string;
+    social_behance_source?: CampoSCFSource<string>;
+    [key: string]: unknown;
+  };
+}
+
+export interface SocialLinkItem {
+  name: string;
+  href: string;
+}

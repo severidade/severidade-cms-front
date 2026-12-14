@@ -1,4 +1,8 @@
-import type { ProjetoCompleto, PaginaWP } from "../types/wordpressApi";
+import type {
+  ProjetoCompleto,
+  PaginaWP,
+  SocialLinksWP,
+} from "../types/wordpressApi";
 
 const API_URL = import.meta.env.VITE_WP_API_URL;
 
@@ -50,4 +54,21 @@ export async function getProjetoBySlug(
 
   const projetos = (await response.json()) as ProjetoCompleto[];
   return projetos[0] ?? null;
+}
+
+export async function getSocialLinks(): Promise<SocialLinksWP | null> {
+  if (!API_URL) {
+    throw new Error("Variável VITE_WP_API_URL não encontrada no .env.local");
+  }
+
+  const response = await fetch(
+    `${API_URL}/pages?slug=social-links&_fields=acf`
+  );
+
+  if (!response.ok) {
+    throw new Error(`Erro na API (${response.status}): ${response.statusText}`);
+  }
+
+  const paginas = (await response.json()) as SocialLinksWP[];
+  return paginas[0] ?? null;
 }

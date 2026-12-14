@@ -1,6 +1,11 @@
 // Funções responsáveis por tratar os campos customizados oriundos do plugin ACF/SCF
 
-import type { ImagemACF, ProjetoCompleto } from "../types/wordpressApi";
+import type {
+  ImagemACF,
+  ProjetoCompleto,
+  SocialLinksWP,
+  SocialLinkItem,
+} from "../types/wordpressApi";
 
 export function extrairUrlImagem(campo?: ImagemACF): string | undefined {
   if (!campo) return undefined;
@@ -50,4 +55,27 @@ export function getImagemPrincipal(
     extrairUrlImagem(projeto.acf?.capa) ||
     projeto._embedded?.["wp:featuredmedia"]?.[0]?.source_url
   );
+}
+
+export function extrairSocialLinks(
+  dados: SocialLinksWP | null | undefined,
+  redes: ReadonlyArray<{
+    key:
+      "social_linkedin" | "social_github" | "social_codepen" | "social_behance";
+    fallbackName: string;
+  }>
+): SocialLinkItem[] {
+  const acf = dados?.acf;
+  if (!acf) return [];
+
+  return redes.reduce<SocialLinkItem[]>((lista, rede) => {
+    const href = extrairUrlLink(acf[rede.key]);
+    if (!href) return lista;
+
+    const source = acf[`${rede.key}_source`];
+    const name = source?.label?.trim() || rede.fallbackName;
+
+    lista.push({ name, href });
+    return lista;
+  }, []);
 }
