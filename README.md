@@ -1,73 +1,50 @@
-# React + TypeScript + Vite
+# Severidade CMS / Front — Portfólio Headless (WordPress + React)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicação web desenvolvida em **React**, **TypeScript** e **Vite** como um exercício prático de arquitetura **Headless CMS**, consumindo conteúdo gerenciado no **WordPress** via REST API para construir um portfólio rápido, tipado e desacoplado.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 💡 Uma Única Fonte de Dados, Dois Front-ends Distintos
 
-## React Compiler
+O principal objetivo deste projeto é demonstrar na prática a separação total entre **gestão de conteúdo (Back-end)** e **camada de apresentação (Front-end)**.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+A mesma base de dados em `cms.severidade.com.br` (páginas, projetos, mídias e campos personalizados) alimenta simultaneamente duas aplicações React independentes, com propostas visuais e experiências completamente diferentes:
 
-## Expanding the ESLint configuration
+| Camada / Aplicação | Link | Papel na Arquitetura |
+| :--- | :--- | :--- |
+| **Portfólio v1 (Este repositório)** | [portfoliocms.severidade.com.br](https://portfoliocms.severidade.com.br/) | Primeira implementação explorando o consumo da REST API do WordPress, roteamento SPA e geração dinâmica de meta tags Open Graph. |
+| **Portfólio v2** | [portifoliov2.severidade.com.br](https://portifoliov2.severidade.com.br/) | Segunda abordagem visual e de interface construída sobre exatamente os mesmos endpoints e dados do CMS. |
+| **Headless CMS (Back-end)** | `https://cms.severidade.com.br/wp-json/wp/v2` | Painel administrativo WordPress com Custom Post Types e Secure Custom Fields (SCF/ACF) expostos via REST API. |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+---
 
-```js
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
+## 🛠️ Stack Tecnológica e Decisões de Arquitetura
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+* **Front-end:** React + TypeScript + Vite
+* **Roteamento SPA:** React Router DOM (`BrowserRouter` com rotas `/`, `/projetos` e `/projetos/:slug`)
+* **Cache e Estado Assíncrono:** TanStack Query (`@tanstack/react-query`)
+* **Modelagem de Conteúdo:** WordPress REST API + Secure Custom Fields (SCF/ACF)
+* **SEO Social & Crawlers:** Integração híbrida com `public/.htaccess` + `public/og.php` para entregar meta tags (`og:title`, `og:description`, `og:image`) e miniaturas otimizadas (`150x150 px`) para robôs de compartilhamento (WhatsApp, LinkedIn, Slack) que não executam JavaScript
+* **CI/CD:** GitHub Actions com build automatizado do Vite e deploy via FTP para hospedagem cPanel (HostGator)
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
-```
+---
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## 📂 Estrutura do Projeto
 
-```js
-// eslint.config.js
-import reactX from "eslint-plugin-react-x";
-import reactDom from "eslint-plugin-react-dom";
-
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs["recommended-typescript"],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
-```
+```text
+├── .github/
+│   └── workflows/
+│       └── deploy.yml          # Pipeline CI/CD de build e deploy via FTP
+├── public/
+│   ├── .htaccess               # Regras de fallback SPA e redirecionamento de crawlers
+│   └── og.php                  # Gerador dinâmico de meta tags Open Graph via API
+├── src/
+│   ├── Components/             # Componentes globais de interface (NavBar, Footer)
+│   ├── CSS/                    # Estilos globais e reset
+│   ├── pages/                  # Páginas da aplicação (Home, Projects, Project, NotFound)
+│   ├── services/               # Camada de comunicação HTTP com a REST API (api.ts)
+│   ├── types/                  # Contratos TypeScript dos modelos da API (wordpressApi.ts)
+│   └── utils/                  # Tratamento de campos customizados (customFields.ts) e SEO (seo.ts)
+├── index.html
+├── package.json
+└── vite.config.ts
